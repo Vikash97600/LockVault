@@ -30,6 +30,21 @@
     --sidebar-w: 260px;
   }
 
+  /* Reduce navbar padding and gaps to save horizontal space */
+  .navbar {
+    padding: 0 var(--space-3);
+    gap: var(--space-2);
+  }
+
+  .navbar-left {
+    flex: 0 0 auto;
+    gap: var(--space-2);
+  }
+
+  .navbar-right {
+    gap: var(--space-1.5);
+  }
+
   /* Sidebar becomes a drawer */
   .sidebar {
     transform: translateX(-100%);
@@ -45,8 +60,15 @@
 
   .search-shortcut { display: none; }
 
-  /* Navbar center search — smaller */
-  .search-input { font-size: var(--text-sm); }
+  /* Navbar center search — smaller and more compact */
+  .navbar-center {
+    margin: 0 var(--space-1);
+  }
+
+  .search-input {
+    font-size: var(--text-sm);
+    height: 36px;
+  }
 
   /* View headers stack */
   .view-header { flex-direction: column; gap: var(--space-3); }
@@ -113,7 +135,8 @@
   .auth-title { font-size: var(--text-2xl); }
 
   /* Navbar */
-  .nav-logo-text { display: none; }
+  .nav-logo { display: none; }
+  .navbar { gap: var(--space-1.5); }
 
   /* Recent entries — hide date */
   .recent-entry-date { display: none; }
