@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="LockVault — A professional offline password manager secured with AES-256-GCM encryption. Your passwords never leave your device." />
+  <meta name="theme-color" content="#0f1117" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="LockVault" />
+
+  <title>LockVault — Secure Password Manager</title>
+
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="manifest.json" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- CSS -->
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- LOADING SCREEN                                              -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div id="loading-screen" class="loading-screen" role="status" aria-live="polite">
+    <div class="loading-logo">
+      <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect width="64" height="64" rx="16" fill="url(#grad-logo)"/>
+        <path d="M32 14C25.373 14 20 19.373 20 26v4h-2a4 4 0 0 0-4 4v16a4 4 0 0 0 4 4h28a4 4 0 0 0 4-4V34a4 4 0 0 0-4-4h-2v-4c0-6.627-5.373-12-12-12zm0 4c4.418 0 8 3.582 8 8v4H24v-4c0-4.418 3.582-8 8-8zm0 16a4 4 0 1 1 0 8 4 4 0 0 1 0-8z" fill="white"/>
+        <defs>
+          <linearGradient id="grad-logo" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#6366f1"/>
+            <stop offset="1" stop-color="#8b5cf6"/>
+          </linearGradient>
+        </defs>
+      </svg>
+    </div>
+    <p class="loading-text">LockVault</p>
+    <div class="loading-spinner" aria-label="Loading…"></div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- AUTH SCREEN — SETUP (First Launch)                         -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div id="auth-setup-screen" class="auth-screen hidden" role="main" aria-label="Create your vault">
+    <div class="auth-bg-glow"></div>
+    <div class="auth-card glass-card">
+      <div class="auth-logo">
+        <svg width="48" height="48" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect width="64" height="64" rx="16" fill="url(#grad-setup)"/>
+          <path d="M32 14C25.373 14 20 19.373 20 26v4h-2a4 4 0 0 0-4 4v16a4 4 0 0 0 4 4h28a4 4 0 0 0 4-4V34a4 4 0 0 0-4-4h-2v-4c0-6.627-5.373-12-12-12zm0 4c4.418 0 8 3.582 8 8v4H24v-4c0-4.418 3.582-8 8-8zm0 16a4 4 0 1 1 0 8 4 4 0 0 1 0-8z" fill="white"/>
+          <defs><linearGradient id="grad-setup" x1="0" y1="0" x2="64" y2="64"><stop stop-color="#6366f1"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs>
+        </svg>
+        <span>LockVault</span>
+      </div>
+      <h1 class="auth-title">Create Your Vault</h1>
+      <p class="auth-subtitle">Set a master password to protect all your credentials. This password cannot be recovered — store it safely.</p>
+
+      <form id="setup-form" class="auth-form" novalidate aria-label="Vault setup form">
+        <div class="form-group">
+          <label for="setup-password" class="form-label">Master Password</label>
+          <div class="input-wrapper">
+            <input type="password" id="setup-password" class="form-input" placeholder="Create a strong master password" autocomplete="new-password" required aria-describedby="setup-password-strength" />
+            <button type="button" class="btn-icon toggle-password" aria-label="Toggle password visibility" data-target="setup-password">
+              <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <div class="strength-meter" id="setup-password-strength" aria-label="Password strength">
+            <div class="strength-bar"><div class="strength-fill" id="setup-strength-fill"></div></div>
+            <span class="strength-label" id="setup-strength-label">Enter a password</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="setup-confirm" class="form-label">Confirm Master Password</label>
+          <div class="input-wrapper">
+            <input type="password" id="setup-confirm" class="form-input" placeholder="Repeat your master password" autocomplete="new-password" required />
+            <button type="button" class="btn-icon toggle-password" aria-label="Toggle password visibility" data-target="setup-confirm">
+              <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="setup-hint" class="form-label">Password Hint <span class="label-optional">(optional)</span></label>
+          <input type="text" id="setup-hint" class="form-input" placeholder="A hint to remind yourself (not the password!)" autocomplete="off" maxlength="100" />
+        </div>
+
+        <div id="setup-error" class="form-error hidden" role="alert"></div>
+
+        <button type="submit" id="setup-submit" class="btn btn-primary btn-full">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Create Secure Vault
+        </button>
+      </form>
+
+      <p class="auth-footer">🔒 Your data never leaves this device</p>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- AUTH SCREEN — LOGIN                                         -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div id="auth-login-screen" class="auth-screen hidden" role="main" aria-label="Unlock your vault">
+    <div class="auth-bg-glow"></div>
+    <div class="auth-card glass-card">
+      <div class="auth-logo">
+        <svg width="48" height="48" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect width="64" height="64" rx="16" fill="url(#grad-login)"/>
+          <path d="M32 14C25.373 14 20 19.373 20 26v4h-2a4 4 0 0 0-4 4v16a4 4 0 0 0 4 4h28a4 4 0 0 0 4-4V34a4 4 0 0 0-4-4h-2v-4c0-6.627-5.373-12-12-12zm0 4c4.418 0 8 3.582 8 8v4H24v-4c0-4.418 3.582-8 8-8zm0 16a4 4 0 1 1 0 8 4 4 0 0 1 0-8z" fill="white"/>
+          <defs><linearGradient id="grad-login" x1="0" y1="0" x2="64" y2="64"><stop stop-color="#6366f1"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs>
+        </svg>
+        <span>LockVault</span>
+      </div>
+      <h1 class="auth-title">Welcome Back</h1>
+      <p class="auth-subtitle">Enter your master password to unlock your vault.</p>
+
+      <form id="login-form" class="auth-form" novalidate aria-label="Vault login form">
+        <div class="form-group">
+          <label for="login-password" class="form-label">Master Password</label>
+          <div class="input-wrapper">
+            <input type="password" id="login-password" class="form-input" placeholder="Enter your master password" autocomplete="current-password" required autofocus />
+            <button type="button" class="btn-icon toggle-password" aria-label="Toggle password visibility" data-target="login-password">
+              <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="login-hint" class="form-hint hidden" role="note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <span id="login-hint-text"></span>
+        </div>
+
+        <div id="login-error" class="form-error hidden" role="alert"></div>
+
+        <button type="submit" id="login-submit" class="btn btn-primary btn-full">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          Unlock Vault
+        </button>
+      </form>
+
+      <button id="btn-reset-vault" class="btn-link danger-link" type="button">Reset Vault</button>
+      <p class="auth-footer">🔒 Your data never leaves this device</p>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- MAIN APP                                                    -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div id="app" class="app hidden" role="application" aria-label="LockVault Password Manager">
+
+    <!-- TOP NAVBAR -->
+    <nav class="navbar" role="navigation" aria-label="Main navigation">
+      <div class="navbar-left">
+        <button id="btn-menu-toggle" class="btn-icon nav-hamburger" aria-label="Toggle sidebar" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div class="nav-logo" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="64" height="64" rx="12" fill="url(#grad-nav)"/>
+            <path d="M32 14C25.373 14 20 19.373 20 26v4h-2a4 4 0 0 0-4 4v16a4 4 0 0 0 4 4h28a4 4 0 0 0 4-4V34a4 4 0 0 0-4-4h-2v-4c0-6.627-5.373-12-12-12zm0 4c4.418 0 8 3.582 8 8v4H24v-4c0-4.418 3.582-8 8-8zm0 16a4 4 0 1 1 0 8 4 4 0 0 1 0-8z" fill="white"/>
+            <defs><linearGradient id="grad-nav" x1="0" y1="0" x2="64" y2="64"><stop stop-color="#6366f1"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs>
+          </svg>
+          <span class="nav-logo-text">LockVault</span>
+        </div>
+      </div>
+
+      <div class="navbar-center">
+        <div class="search-bar" role="search">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="search" id="global-search" class="search-input" placeholder="Search passwords… (Ctrl+F)" aria-label="Search passwords" autocomplete="off" />
+          <kbd class="search-shortcut" aria-hidden="true">Ctrl+F</kbd>
+        </div>
+      </div>
+
+      <div class="navbar-right">
+        <div class="clipboard-countdown hidden" id="clipboard-countdown" role="status" aria-live="polite" aria-label="Clipboard will clear soon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="2" width="6" height="4" rx="1" ry="1"/><path d="M9 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2h-2"/></svg>
+          <span id="clipboard-timer">30</span>s
+        </div>
+
+        <button id="btn-theme-toggle" class="btn-icon" aria-label="Toggle dark/light mode" title="Toggle theme">
+          <svg id="icon-sun" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <svg id="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+
+        <button id="btn-settings-open" class="btn-icon" aria-label="Open settings" title="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+
+        <button id="btn-lock-vault" class="btn btn-lock" aria-label="Lock vault" title="Lock Vault (Ctrl+L)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          Lock
+        </button>
+      </div>
+    </nav>
+
+    <!-- LAYOUT WRAPPER -->
+    <div class="app-layout">
+
+      <!-- SIDEBAR -->
+      <aside id="sidebar" class="sidebar" role="complementary" aria-label="Navigation sidebar">
+        <nav class="sidebar-nav" aria-label="Section navigation">
+          <button class="sidebar-item active" data-view="dashboard" aria-current="page" aria-label="Dashboard">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            Dashboard
+          </button>
+          <button class="sidebar-item" data-view="vault" aria-label="All passwords">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-4 0v2"/><path d="M12 7V5a2 2 0 0 0-4 0v2"/></svg>
+            All Passwords
+            <span class="sidebar-badge" id="sidebar-count">0</span>
+          </button>
+          <button class="sidebar-item" data-view="favorites" aria-label="Favorites">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            Favorites
+          </button>
+          <button class="sidebar-item" data-view="health" aria-label="Password health">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            Health
+          </button>
+          <button class="sidebar-item" data-view="generator" aria-label="Password generator">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            Generator
+          </button>
+        </nav>
+
+        <div class="sidebar-categories" aria-label="Categories">
+          <h3 class="sidebar-section-title">Categories</h3>
+          <div id="sidebar-categories-list" class="categories-list"></div>
+        </div>
+
+        <div class="sidebar-footer">
+          <div class="auto-lock-indicator" id="auto-lock-indicator" aria-live="polite">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span id="auto-lock-timer-display">Auto-lock: Off</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- MAIN CONTENT -->
+      <main id="main-content" class="main-content" role="main" aria-label="Main content area">
+
+        <!-- ─── DASHBOARD VIEW ─── -->
+        <section id="view-dashboard" class="view active" aria-label="Dashboard">
+          <div class="view-header">
+            <div>
+              <h2 class="view-title">Dashboard</h2>
+              <p class="view-subtitle" id="dashboard-greeting">Good morning!</p>
+            </div>
+            <div class="view-header-actions">
+              <button id="btn-export" class="btn btn-secondary" aria-label="Export vault">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Export
+              </button>
+              <button id="btn-import" class="btn btn-secondary" aria-label="Import vault">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                Import
+              </button>
+            </div>
+          </div>
+
+          <!-- Stat Cards -->
+          <div class="stats-grid" aria-label="Vault statistics">
+            <div class="stat-card glass-card" data-navigate="vault" role="button" tabindex="0" aria-label="Total passwords">
+              <div class="stat-icon stat-icon-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-4 0v2"/></svg></div>
+              <div class="stat-info"><span class="stat-number" id="stat-total">0</span><span class="stat-label">Total Passwords</span></div>
+            </div>
+            <div class="stat-card glass-card" data-navigate="health" role="button" tabindex="0" aria-label="Weak passwords">
+              <div class="stat-icon stat-icon-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+              <div class="stat-info"><span class="stat-number" id="stat-weak">0</span><span class="stat-label">Weak Passwords</span></div>
+            </div>
+            <div class="stat-card glass-card" data-navigate="vault" role="button" tabindex="0" aria-label="Strong passwords">
+              <div class="stat-icon stat-icon-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg></div>
+              <div class="stat-info"><span class="stat-number" id="stat-strong">0</span><span class="stat-label">Strong Passwords</span></div>
+            </div>
+            <div class="stat-card glass-card" data-navigate="health" role="button" tabindex="0" aria-label="Duplicate passwords">
+              <div class="stat-icon stat-icon-orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></div>
+              <div class="stat-info"><span class="stat-number" id="stat-duplicate">0</span><span class="stat-label">Duplicates</span></div>
+            </div>
+            <div class="stat-card glass-card" data-navigate="favorites" role="button" tabindex="0" aria-label="Favorite passwords">
+              <div class="stat-icon stat-icon-purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+              <div class="stat-info"><span class="stat-number" id="stat-favorites">0</span><span class="stat-label">Favorites</span></div>
+            </div>
+            <div class="stat-card glass-card backup-card" role="region" aria-label="Last backup">
+              <div class="stat-icon stat-icon-teal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.51"/></svg></div>
+              <div class="stat-info"><span class="stat-number stat-number-sm" id="stat-backup">Never</span><span class="stat-label">Last Backup</span></div>
+            </div>
+          </div>
+
+          <!-- Recently Added -->
+          <div class="dashboard-section">
+            <div class="section-header">
+              <h3 class="section-title">Recently Added</h3>
+              <button class="btn-link" data-navigate="vault">View All</button>
+            </div>
+            <div id="recent-passwords" class="recent-list"></div>
+          </div>
+
+          <!-- Security Score -->
+          <div class="dashboard-section">
+            <div class="section-header">
+              <h3 class="section-title">Security Score</h3>
+              <button class="btn-link" data-navigate="health">View Details</button>
+            </div>
+            <div class="security-score-card glass-card">
+              <div class="score-ring-wrapper" role="img" aria-label="Security score">
+                <svg class="score-ring" viewBox="0 0 120 120">
+                  <circle class="score-ring-bg" cx="60" cy="60" r="50" fill="none" stroke-width="10"/>
+                  <circle class="score-ring-fill" id="score-ring-fill" cx="60" cy="60" r="50" fill="none" stroke-width="10" stroke-dasharray="314" stroke-dashoffset="314" stroke-linecap="round"/>
+                </svg>
+                <div class="score-ring-text">
+                  <span class="score-value" id="security-score-value">—</span>
+                  <span class="score-unit">%</span>
+                </div>
+              </div>
+              <div class="score-details">
+                <h4 id="score-label">No passwords yet</h4>
+                <p id="score-description" class="score-desc">Add passwords to see your security score.</p>
+                <div id="score-breakdown" class="score-breakdown"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ─── VAULT VIEW ─── -->
+        <section id="view-vault" class="view" aria-label="Password vault" hidden>
+          <div class="view-header">
+            <div>
+              <h2 class="view-title" id="vault-view-title">All Passwords</h2>
+              <p class="view-subtitle" id="vault-view-subtitle">0 passwords stored</p>
+            </div>
+            <div class="view-header-actions">
+              <div class="filter-bar" role="group" aria-label="Filter and sort">
+                <select id="vault-sort" class="form-select" aria-label="Sort passwords">
+                  <option value="newest">Newest</option>
+                  <option value="oldest">Oldest</option>
+                  <option value="alpha">A–Z</option>
+                  <option value="recently-used">Recently Used</option>
+                  <option value="strength-asc">Weakest First</option>
+                  <option value="strength-desc">Strongest First</option>
+                </select>
+                <select id="vault-filter-category" class="form-select" aria-label="Filter by category">
+                  <option value="all">All Categories</option>
+                </select>
+                <div class="view-toggle" role="group" aria-label="Switch view layout">
+                  <button id="btn-view-grid" class="btn-icon active" aria-label="Grid view" aria-pressed="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                  </button>
+                  <button id="btn-view-list" class="btn-icon" aria-label="List view" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div id="vault-grid" class="vault-grid" role="list" aria-label="Password entries"></div>
+          <div id="vault-empty" class="empty-state hidden" role="status">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-4 0v2"/><path d="M12 7V5a2 2 0 0 0-4 0v2"/></svg>
+            <h3>No passwords found</h3>
+            <p>Add your first password or import an existing vault.</p>
+            <button class="btn btn-primary" id="btn-add-empty">Add Password</button>
+          </div>
+        </section>
+
+        <!-- ─── FAVORITES VIEW ─── -->
+        <section id="view-favorites" class="view" aria-label="Favorite passwords" hidden>
+          <div class="view-header">
+            <h2 class="view-title">Favorites</h2>
+          </div>
+          <div id="favorites-grid" class="vault-grid" role="list" aria-label="Favorite password entries"></div>
+          <div id="favorites-empty" class="empty-state hidden" role="status">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <h3>No favorites yet</h3>
+            <p>Star passwords to add them to your favorites.</p>
+          </div>
+        </section>
+
+        <!-- ─── HEALTH VIEW ─── -->
+        <section id="view-health" class="view" aria-label="Password health" hidden>
+          <div class="view-header">
+            <h2 class="view-title">Password Health</h2>
+            <p class="view-subtitle">Identify and fix security issues in your vault</p>
+          </div>
+          <div class="health-grid">
+            <div class="health-score-card glass-card">
+              <h3>Overall Security Score</h3>
+              <div class="score-ring-wrapper">
+                <svg class="score-ring" viewBox="0 0 120 120">
+                  <circle class="score-ring-bg" cx="60" cy="60" r="50" fill="none" stroke-width="10"/>
+                  <circle class="score-ring-fill" id="health-score-ring" cx="60" cy="60" r="50" fill="none" stroke-width="10" stroke-dasharray="314" stroke-dashoffset="314" stroke-linecap="round"/>
+                </svg>
+                <div class="score-ring-text">
+                  <span class="score-value" id="health-score-value">—</span>
+                  <span class="score-unit">%</span>
+                </div>
+              </div>
+              <div id="health-issues-summary" class="health-issues-summary"></div>
+            </div>
+            <div class="health-categories">
+              <div class="health-section" id="health-weak">
+                <h3 class="health-section-title danger">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                  Weak Passwords <span class="health-count" id="health-weak-count">0</span>
+                </h3>
+                <div id="health-weak-list" class="health-entries-list"></div>
+              </div>
+              <div class="health-section" id="health-duplicates">
+                <h3 class="health-section-title warning">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  Duplicate Passwords <span class="health-count" id="health-dup-count">0</span>
+                </h3>
+                <div id="health-dup-list" class="health-entries-list"></div>
+              </div>
+              <div class="health-section" id="health-old">
+                <h3 class="health-section-title info">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                  Old Passwords <span class="health-count" id="health-old-count">0</span>
+                </h3>
+                <div id="health-old-list" class="health-entries-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ─── GENERATOR VIEW ─── -->
+        <section id="view-generator" class="view" aria-label="Password generator" hidden>
+          <div class="view-header">
+            <h2 class="view-title">Password Generator</h2>
+            <p class="view-subtitle">Generate cryptographically secure passwords</p>
+          </div>
+          <div class="generator-layout">
+            <div class="generator-output-card glass-card">
+              <div class="generator-password-display">
+                <span id="gen-password-output" class="gen-password" aria-label="Generated password" aria-live="polite">Click Generate</span>
+                <button id="btn-gen-copy" class="btn-icon" aria-label="Copy generated password">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                </button>
+              </div>
+              <div class="strength-meter gen-strength-meter">
+                <div class="strength-bar"><div class="strength-fill" id="gen-strength-fill"></div></div>
+                <div class="gen-strength-info">
+                  <span class="strength-label" id="gen-strength-label">—</span>
+                  <span class="entropy-label" id="gen-entropy-label" aria-label="Entropy score">—</span>
+                </div>
+              </div>
+              <button id="btn-generate" class="btn btn-primary btn-full">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><polyline points="23 20 23 14 17 14"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/></svg>
+                Generate Password
+              </button>
+            </div>
+
+            <div class="generator-options glass-card">
+              <h3 class="options-title">Options</h3>
+
+              <div class="option-row">
+                <label for="gen-length" class="option-label">Length: <strong id="gen-length-value">16</strong></label>
+                <input type="range" id="gen-length" class="range-slider" min="8" max="128" value="16" aria-label="Password length" />
+              </div>
+
+              <div class="options-checkboxes">
+                <label class="option-checkbox">
+                  <input type="checkbox" id="gen-uppercase" checked />
+                  <span class="checkbox-custom"></span>
+                  Uppercase (A–Z)
+                </label>
+                <label class="option-checkbox">
+                  <input type="checkbox" id="gen-lowercase" checked />
+                  <span class="checkbox-custom"></span>
+                  Lowercase (a–z)
+                </label>
+                <label class="option-checkbox">
+                  <input type="checkbox" id="gen-numbers" checked />
+                  <span class="checkbox-custom"></span>
+                  Numbers (0–9)
+                </label>
+                <label class="option-checkbox">
+                  <input type="checkbox" id="gen-symbols" checked />
+                  <span class="checkbox-custom"></span>
+                  Symbols (!@#$…)
+                </label>
+                <label class="option-checkbox">
+                  <input type="checkbox" id="gen-exclude-similar" />
+                  <span class="checkbox-custom"></span>
+                  Exclude Similar (0,O,l,I,1)
+                </label>
+                <label class="option-checkbox">
+                  <input type="checkbox" id="gen-exclude-ambiguous" />
+                  <span class="checkbox-custom"></span>
+                  Exclude Ambiguous ({[|…)
+                </label>
+                <label class="option-checkbox">
+                  <input type="checkbox" id="gen-pronounceable" />
+                  <span class="checkbox-custom"></span>
+                  Pronounceable Mode
+                </label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- FAB — Floating Add Button                                   -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <button id="btn-fab-add" class="fab hidden" aria-label="Add new password (Ctrl+N)" title="Add Password (Ctrl+N)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+  </button>
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- MODAL — Add / Edit Password                                 -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div id="modal-password" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-password-title">
+    <div class="modal-container glass-card" role="document">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-password-title">Add Password</h2>
+        <button class="btn-icon modal-close" aria-label="Close dialog" id="modal-password-close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <form id="password-form" class="modal-body" novalidate aria-label="Password entry form">
+        <div class="form-cols">
+          <div class="form-group">
+            <label for="entry-website" class="form-label">Website Name <span class="label-required">*</span></label>
+            <input type="text" id="entry-website" class="form-input" placeholder="e.g. Google" required autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label for="entry-url" class="form-label">Website URL</label>
+            <input type="url" id="entry-url" class="form-input" placeholder="https://example.com" autocomplete="off" />
+          </div>
+        </div>
+        <div class="form-cols">
+          <div class="form-group">
+            <label for="entry-username" class="form-label">Username <span class="label-required">*</span></label>
+            <input type="text" id="entry-username" class="form-input" placeholder="Username or display name" autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label for="entry-email" class="form-label">Email</label>
+            <input type="email" id="entry-email" class="form-input" placeholder="your@email.com" autocomplete="off" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="entry-password" class="form-label">Password <span class="label-required">*</span></label>
+          <div class="input-wrapper">
+            <input type="password" id="entry-password" class="form-input" placeholder="Enter or generate a password" autocomplete="new-password" required />
+            <button type="button" class="btn-icon toggle-password" aria-label="Toggle password visibility" data-target="entry-password">
+              <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+            <button type="button" id="btn-generate-inline" class="btn-icon" aria-label="Generate password">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><polyline points="23 20 23 14 17 14"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/></svg>
+            </button>
+          </div>
+          <div class="strength-meter" id="entry-password-strength" aria-label="Password strength">
+            <div class="strength-bar"><div class="strength-fill" id="entry-strength-fill"></div></div>
+            <span class="strength-label" id="entry-strength-label">Enter a password</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="entry-confirm-password" class="form-label">Confirm Password</label>
+          <div class="input-wrapper">
+            <input type="password" id="entry-confirm-password" class="form-input" placeholder="Repeat the password" autocomplete="new-password" />
+            <button type="button" class="btn-icon toggle-password" aria-label="Toggle password visibility" data-target="entry-confirm-password">
+              <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="form-cols">
+          <div class="form-group">
+            <label for="entry-category" class="form-label">Category</label>
+            <select id="entry-category" class="form-select" aria-label="Password category">
+              <option value="Personal">Personal</option>
+              <option value="Social">Social</option>
+              <option value="Banking">Banking</option>
+              <option value="Education">Education</option>
+              <option value="Shopping">Shopping</option>
+              <option value="Work">Work</option>
+              <option value="Entertainment">Entertainment</option>
+              <option value="Crypto">Crypto</option>
+              <option value="Cloud">Cloud</option>
+              <option value="Gaming">Gaming</option>
+              <option value="Office">Office</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="entry-tags" class="form-label">Tags</label>
+            <input type="text" id="entry-tags" class="form-input" placeholder="tag1, tag2, tag3" autocomplete="off" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="entry-notes" class="form-label">Notes</label>
+          <textarea id="entry-notes" class="form-textarea" placeholder="Any additional notes…" rows="3"></textarea>
+        </div>
+
+        <div id="password-form-error" class="form-error hidden" role="alert"></div>
+        <div id="password-form-duplicate" class="form-warning hidden" role="alert">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+          Similar password already exists in vault.
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" id="modal-password-cancel">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="modal-password-submit">Save Password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- MODAL — Settings                                            -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div id="modal-settings" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-container glass-card settings-modal" role="document">
+      <div class="modal-header">
+        <h2 class="modal-title" id="settings-title">Settings</h2>
+        <button class="btn-icon modal-close" aria-label="Close settings" id="modal-settings-close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body settings-body">
+        <div class="settings-section">
+          <h3 class="settings-section-title">Appearance</h3>
+          <div class="settings-row">
+            <div class="settings-info"><span class="settings-label">Theme</span><span class="settings-desc">Switch between dark and light mode</span></div>
+            <div class="theme-toggle-group" role="group" aria-label="Theme selection">
+              <button class="theme-btn active" id="theme-dark" data-theme="dark">Dark</button>
+              <button class="theme-btn" id="theme-light" data-theme="light">Light</button>
+            </div>
+          </div>
+          <div class="settings-row">
+            <div class="settings-info"><span class="settings-label">Accent Color</span><span class="settings-desc">Choose your accent color</span></div>
+            <div class="accent-colors" role="group" aria-label="Accent color selection">
+              <button class="accent-color-btn active" data-color="indigo" style="background: #6366f1" aria-label="Indigo accent" title="Indigo"></button>
+              <button class="accent-color-btn" data-color="violet" style="background: #8b5cf6" aria-label="Violet accent" title="Violet"></button>
+              <button class="accent-color-btn" data-color="blue" style="background: #3b82f6" aria-label="Blue accent" title="Blue"></button>
+              <button class="accent-color-btn" data-color="emerald" style="background: #10b981" aria-label="Emerald accent" title="Emerald"></button>
+              <button class="accent-color-btn" data-color="rose" style="background: #f43f5e" aria-label="Rose accent" title="Rose"></button>
+              <button class="accent-color-btn" data-color="amber" style="background: #f59e0b" aria-label="Amber accent" title="Amber"></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h3 class="settings-section-title">Security</h3>
+          <div class="settings-row">
+            <div class="settings-info"><span class="settings-label">Auto-Lock</span><span class="settings-desc">Lock vault after inactivity</span></div>
+            <select id="settings-autolock" class="form-select" aria-label="Auto-lock timer">
+              <option value="0">Disabled</option>
+              <option value="1">1 minute</option>
+              <option value="5" selected>5 minutes</option>
+              <option value="10">10 minutes</option>
+              <option value="30">30 minutes</option>
+            </select>
+          </div>
+          <div class="settings-row">
+            <div class="settings-info"><span class="settings-label">Clipboard Clear</span><span class="settings-desc">Clear clipboard after copying password</span></div>
+            <select id="settings-clipboard" class="form-select" aria-label="Clipboard clear timer">
+              <option value="15">15 seconds</option>
+              <option value="30" selected>30 seconds</option>
+              <option value="60">60 seconds</option>
+              <option value="0">Never</option>
+            </select>
+          </div>
+          <div class="settings-row">
+            <div class="settings-info">
+              <span class="settings-label">Master Password</span>
+              <span class="settings-desc">Change your vault master password</span>
+            </div>
+            <button class="btn btn-secondary" id="settings-btn-change-password">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              Change
+            </button>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h3 class="settings-section-title">Generator Defaults</h3>
+          <div class="settings-row">
+            <div class="settings-info"><span class="settings-label">Default Length</span></div>
+            <input type="number" id="settings-gen-length" class="form-input settings-number-input" value="16" min="8" max="128" aria-label="Default password length" />
+          </div>
+          <div class="settings-row">
+            <div class="settings-info"><span class="settings-label">Include Symbols</span></div>
+            <label class="toggle-switch" aria-label="Include symbols by default">
+              <input type="checkbox" id="settings-gen-symbols" checked />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h3 class="settings-section-title">Data Management</h3>
+          <div class="settings-row">
+            <div class="settings-info"><span class="settings-label">Export Vault</span><span class="settings-desc">Download an encrypted backup</span></div>
+            <button class="btn btn-secondary" id="settings-btn-export">Export</button>
+          </div>
+          <div class="settings-row">
+            <div class="settings-info"><span class="settings-label">Import Vault</span><span class="settings-desc">Restore from a backup file</span></div>
+            <button class="btn btn-secondary" id="settings-btn-import">Import</button>
+          </div>
+          <div class="settings-row danger-row">
+            <div class="settings-info"><span class="settings-label danger-text">Reset Vault</span><span class="settings-desc">Delete all passwords permanently</span></div>
+            <button class="btn btn-danger" id="settings-btn-reset">Reset</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- MODAL — Change Master Password                              -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div id="modal-change-password" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="change-pw-title">
+    <div class="modal-container modal-sm glass-card" role="document">
+      <div class="modal-header">
+        <h2 class="modal-title" id="change-pw-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;display:inline;margin-right:8px;vertical-align:middle" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          Change Master Password
+        </h2>
+        <button class="btn-icon modal-close" aria-label="Close dialog" id="modal-change-pw-close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <form id="change-password-form" class="modal-body" novalidate aria-label="Change master password form">
+
+        <!-- Security notice -->
+        <div class="change-pw-notice">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <p>Your vault will be re-encrypted with the new password. Make sure you remember it — it <strong>cannot be recovered</strong>.</p>
+        </div>
+
+        <!-- Current password -->
+        <div class="form-group">
+          <label for="change-pw-current" class="form-label">Current Master Password <span class="label-required">*</span></label>
+          <div class="input-wrapper">
+            <input type="password" id="change-pw-current" class="form-input" placeholder="Enter your current master password" autocomplete="current-password" required autofocus />
+            <button type="button" class="btn-icon toggle-password" aria-label="Toggle password visibility" data-target="change-pw-current">
+              <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- New password -->
+        <div class="form-group">
+          <label for="change-pw-new" class="form-label">New Master Password <span class="label-required">*</span></label>
+          <div class="input-wrapper">
+            <input type="password" id="change-pw-new" class="form-input" placeholder="At least 8 characters" autocomplete="new-password" required />
+            <button type="button" class="btn-icon toggle-password" aria-label="Toggle password visibility" data-target="change-pw-new">
+              <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <div class="strength-meter" aria-label="New password strength">
+            <div class="strength-bar"><div class="strength-fill" id="change-pw-strength-fill"></div></div>
+            <span class="strength-label" id="change-pw-strength-label">Enter a password</span>
+          </div>
+        </div>
+
+        <!-- Confirm new password -->
+        <div class="form-group">
+          <label for="change-pw-confirm" class="form-label">Confirm New Password <span class="label-required">*</span></label>
+          <div class="input-wrapper">
+            <input type="password" id="change-pw-confirm" class="form-input" placeholder="Repeat the new master password" autocomplete="new-password" required />
+            <button type="button" class="btn-icon toggle-password" aria-label="Toggle password visibility" data-target="change-pw-confirm">
+              <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Optional new hint -->
+        <div class="form-group">
+          <label for="change-pw-hint" class="form-label">New Password Hint <span class="label-optional">(optional)</span></label>
+          <input type="text" id="change-pw-hint" class="form-input" placeholder="A hint to remind yourself (not the password!)" autocomplete="off" maxlength="100" />
+        </div>
+
+        <div id="change-pw-error" class="form-error hidden" role="alert"></div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" id="change-pw-cancel">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="change-pw-submit">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+            Update Password
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- MODAL — Confirm Dialog                                      -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div id="modal-confirm" class="modal-overlay hidden" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-desc">
+    <div class="modal-container modal-sm glass-card" role="document">
+      <div class="confirm-icon" id="confirm-icon-wrapper" aria-hidden="true"></div>
+      <h2 class="modal-title centered" id="confirm-title">Are you sure?</h2>
+      <p class="modal-desc centered" id="confirm-desc"></p>
+      <div class="modal-footer centered">
+        <button class="btn btn-ghost" id="confirm-cancel">Cancel</button>
+        <button class="btn btn-danger" id="confirm-ok">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- TOAST NOTIFICATIONS                                         -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div id="toast-container" class="toast-container" role="region" aria-label="Notifications" aria-live="polite"></div>
+
+  <!-- Hidden file import input -->
+  <input type="file" id="import-file-input" accept=".json" class="hidden" aria-label="Select vault file to import" />
+
+  <!-- JavaScript Modules -->
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

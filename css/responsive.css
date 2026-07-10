@@ -1,0 +1,155 @@
+/* ═══════════════════════════════════════════════
+   css/responsive.css  —  Responsive Breakpoints
+   ═══════════════════════════════════════════════ */
+
+/* ── LARGE DESKTOP ≥ 1280px ──────────────────── */
+@media (min-width: 1280px) {
+  .stats-grid { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* ── TABLET / SMALL DESKTOP < 1024px ────────── */
+@media (max-width: 1024px) {
+  :root { --sidebar-w: 220px; }
+
+  .main-content { padding: var(--space-6); }
+
+  .health-grid { grid-template-columns: 240px 1fr; }
+
+  .generator-layout { grid-template-columns: 1fr; }
+  .generator-options { order: -1; }
+
+  .security-score-card { gap: var(--space-6); padding: var(--space-6); }
+
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ── TABLET < 768px ──────────────────────────── */
+@media (max-width: 768px) {
+  :root {
+    --navbar-h: 58px;
+    --sidebar-w: 260px;
+  }
+
+  /* Sidebar becomes a drawer */
+  .sidebar {
+    transform: translateX(-100%);
+    z-index: var(--z-modal);
+    box-shadow: var(--shadow-xl);
+  }
+
+  .sidebar.open { transform: translateX(0); }
+
+  .main-content { margin-left: 0; padding: var(--space-5) var(--space-4); }
+
+  .nav-hamburger { display: flex; }
+
+  .search-shortcut { display: none; }
+
+  /* Navbar center search — smaller */
+  .search-input { font-size: var(--text-sm); }
+
+  /* View headers stack */
+  .view-header { flex-direction: column; gap: var(--space-3); }
+  .view-header-actions { width: 100%; justify-content: flex-start; }
+
+  /* Filter bar wraps */
+  .filter-bar { gap: var(--space-2); }
+  .filter-bar .form-select { flex: 1; min-width: 120px; }
+
+  /* Stats grid */
+  .stats-grid { grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+  .stat-card { padding: var(--space-4); }
+  .stat-number { font-size: var(--text-2xl); }
+
+  /* Health */
+  .health-grid { grid-template-columns: 1fr; }
+  .health-score-card { position: static; }
+
+  /* Security score card stacks */
+  .security-score-card {
+    flex-direction: column;
+    text-align: center;
+    gap: var(--space-4);
+    padding: var(--space-5);
+  }
+
+  /* Vault grid — single column */
+  .vault-grid { grid-template-columns: 1fr; }
+
+  /* Generator */
+  .generator-layout { grid-template-columns: 1fr; }
+
+  /* Auth card */
+  .auth-card { padding: var(--space-8) var(--space-6); }
+
+  /* Modal */
+  .modal-overlay { align-items: flex-end; padding: 0; }
+  .modal-container {
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    max-height: 92dvh;
+    animation: slide-up-bottom 0.35s var(--transition-spring) both;
+  }
+
+  .form-cols { grid-template-columns: 1fr; }
+
+  /* FAB */
+  .fab { bottom: var(--space-5); right: var(--space-5); }
+
+  /* Navbar lock text hidden */
+  .btn-lock span { display: none; }
+}
+
+/* ── MOBILE < 480px ──────────────────────────── */
+@media (max-width: 480px) {
+  .stats-grid { grid-template-columns: 1fr; }
+
+  .stat-card { gap: var(--space-3); }
+
+  .view-title { font-size: var(--text-2xl); }
+
+  .main-content { padding: var(--space-4) var(--space-3); }
+
+  .auth-card { padding: var(--space-6) var(--space-4); }
+  .auth-title { font-size: var(--text-2xl); }
+
+  /* Navbar */
+  .nav-logo-text { display: none; }
+
+  /* Recent entries — hide date */
+  .recent-entry-date { display: none; }
+
+  /* Toast container full width */
+  .toast-container { left: var(--space-3); right: var(--space-3); transform: none; width: auto; max-width: none; }
+
+  /* Score ring smaller */
+  .score-ring-wrapper { width: 100px; height: 100px; }
+  .score-ring { width: 100px; height: 100px; }
+  .score-value { font-size: var(--text-2xl); }
+
+  /* Card actions wrap nicely */
+  .card-actions { justify-content: flex-start; }
+
+  /* Generator output text */
+  .gen-password { font-size: var(--text-base); }
+}
+
+/* ── MOBILE MODAL SLIDE UP FROM BOTTOM ──────── */
+@keyframes slide-up-bottom {
+  from { transform: translateY(100%); opacity: 0.7; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* ── PRINT ───────────────────────────────────── */
+@media print {
+  .navbar, .sidebar, .fab, .toast-container, .modal-overlay { display: none !important; }
+  .main-content { margin-left: 0; }
+}
+
+/* ── REDUCED MOTION ──────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
