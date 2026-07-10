@@ -158,8 +158,76 @@ body::before {
 .navbar-right {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
   flex-shrink: 0;
+}
+
+.navbar-right .btn-icon {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  transition: all var(--transition-base);
+  box-shadow: var(--shadow-sm);
+}
+
+.navbar-right .btn-icon:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+  border-color: var(--accent);
+  transform: translateY(-1.5px);
+  box-shadow: 0 4px 12px hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.2);
+}
+
+/* Micro-interaction: sun/moon rotation */
+.navbar-right #btn-theme-toggle svg {
+  transition: transform var(--transition-base);
+}
+.navbar-right #btn-theme-toggle:hover svg {
+  transform: rotate(20deg) scale(1.1);
+}
+
+/* Micro-interaction: settings gear spin */
+.navbar-right #btn-settings-open svg {
+  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.navbar-right #btn-settings-open:hover svg {
+  transform: rotate(90deg);
+}
+
+/* Premium Lock Button Styling */
+.navbar-right .btn-lock {
+  height: 36px;
+  background: hsla(0, 79%, 63%, 0.08);
+  color: var(--color-danger);
+  border: 1px solid hsla(0, 79%, 63%, 0.3);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  transition: all var(--transition-base);
+  box-shadow: var(--shadow-sm);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.navbar-right .btn-lock svg {
+  width: 14px;
+  height: 14px;
+  transition: transform var(--transition-base);
+}
+
+.navbar-right .btn-lock:hover {
+  background: var(--color-danger);
+  color: white;
+  border-color: var(--color-danger);
+  transform: translateY(-1.5px);
+  box-shadow: 0 4px 14px hsla(0, 79%, 63%, 0.35);
+}
+
+.navbar-right .btn-lock:hover svg {
+  transform: scale(1.1) rotate(-8deg);
 }
 
 .nav-logo {
@@ -490,17 +558,7 @@ body::before {
 
 .btn-full { width: 100%; }
 
-.btn-lock {
-  background: hsla(0, 79%, 63%, 0.12);
-  color: var(--color-danger);
-  border: 1px solid hsla(0, 79%, 63%, 0.2);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  font-size: var(--text-sm);
-  font-weight: var(--font-semibold);
-}
 
-.btn-lock:hover { background: var(--color-danger); color: white; }
 
 .btn-link {
   background: none;
