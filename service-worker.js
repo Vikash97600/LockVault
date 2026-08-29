@@ -8,8 +8,8 @@
  * Future-ready: Background sync stub for optional cloud sync.
  */
 
-const CACHE_NAME    = 'lockvault-v1';
-const CACHE_VERSION = 1;
+const CACHE_NAME    = 'lockvault-v2';
+const CACHE_VERSION = 2;
 
 const STATIC_ASSETS = [
   '/',
@@ -61,7 +61,7 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// ── Fetch — Cache First ──────────────────────────
+// ── Fetch — Network First (Fall back to Cache when offline) ──
 
 self.addEventListener('fetch', (event) => {
   // Only handle GET requests to same origin
@@ -77,31 +77,27 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Network-First Strategy: Fetch latest assets from server, fall back to Cache offline
   event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      if (cachedResponse) return cachedResponse;
-
-      // Not in cache — fetch and cache it
-      return fetch(event.request).then((networkResponse) => {
-        if (!networkResponse || networkResponse.status !== 200 || networkResponse.type === 'opaque') {
-          return networkResponse;
+    fetch(event.request)
+      .then((networkResponse) => {
+        if (networkResponse && networkResponse.status === 200 && networkResponse.type !== 'opaque') {
+          const responseToCache = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(event.request, responseToCache);
+          });
         }
-
-        // Clone the response (it can only be consumed once)
-        const responseToCache = networkResponse.clone();
-        caches.open(CACHE_NAME).then((cache) => {
-          cache.put(event.request, responseToCache);
-        });
-
         return networkResponse;
-      }).catch(() => {
-        // Offline fallback — serve index.html for navigation requests
-        if (event.request.mode === 'navigate') {
-          return caches.match('/index.html');
-        }
-        return new Response('Offline', { status: 503 });
-      });
-    })
+      })
+      .catch(() => {
+        return caches.match(event.request).then((cachedResponse) => {
+          if (cachedResponse) return cachedResponse;
+          if (event.request.mode === 'navigate') {
+            return caches.match('/index.html');
+          }
+          return new Response('Offline', { status: 503 });
+        });
+      })
   );
 });
 

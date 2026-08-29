@@ -86,7 +86,9 @@ async function init() {
 
   // Register service worker
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('service-worker.js').catch(() => {});
+    navigator.serviceWorker.register('service-worker.js').then((reg) => {
+      reg.update();
+    }).catch(() => {});
   }
 
   // Bind all events before showing screens
