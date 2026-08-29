@@ -822,3 +822,59 @@
 }
 
 .sidebar-overlay.visible { display: block; }
+
+/* ── TRASH & HISTORY STYLES ───────────────────── */
+.sidebar-badge.danger-badge {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.history-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+}
+
+.history-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.history-password-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.history-password {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-primary);
+}
+
+.history-date {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.history-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}

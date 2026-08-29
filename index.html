@@ -230,6 +230,11 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
             Generator
           </button>
+          <button class="sidebar-item" data-view="trash" aria-label="Trash Bin">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+            Trash Bin
+            <span class="sidebar-badge danger-badge" id="sidebar-trash-count">0</span>
+          </button>
         </nav>
 
         <div class="sidebar-categories" aria-label="Categories">
@@ -506,6 +511,32 @@
           </div>
         </section>
 
+        <!-- ─── TRASH VIEW ─── -->
+        <section id="view-trash" class="view" aria-label="Trash Bin">
+          <div class="view-header">
+            <div>
+              <h2 class="view-title">Trash Bin</h2>
+              <p class="view-subtitle" id="trash-view-subtitle">Deleted passwords are kept for 30 days before permanent deletion.</p>
+            </div>
+            <div class="view-header-actions">
+              <button id="btn-empty-trash" class="btn btn-danger" aria-label="Empty trash">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+                Empty Trash
+              </button>
+            </div>
+          </div>
+
+          <div id="trash-grid" class="vault-grid" role="list"></div>
+
+          <div id="trash-empty" class="empty-state">
+            <div class="empty-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+            </div>
+            <h3 class="empty-title">Trash is empty</h3>
+            <p class="empty-desc">Deleted passwords will appear here for 30 days before permanent deletion.</p>
+          </div>
+        </section>
+
       </main>
     </div>
   </div>
@@ -601,6 +632,14 @@
         <div class="form-group">
           <label for="entry-notes" class="form-label">Notes</label>
           <textarea id="entry-notes" class="form-textarea" placeholder="Any additional notes…" rows="3"></textarea>
+        </div>
+
+        <div id="password-history-section" class="form-group hidden" style="margin-top: 1.25rem; border-top: 1px solid var(--glass-border); padding-top: 1rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 0.5rem;">
+            <label class="form-label" style="margin-bottom:0">Password History (Last 5)</label>
+            <span style="font-size: var(--text-xs); color: var(--text-muted);">Click "Restore" to use a previous password</span>
+          </div>
+          <div id="password-history-list" class="history-list"></div>
         </div>
 
         <div id="password-form-error" class="form-error hidden" role="alert"></div>

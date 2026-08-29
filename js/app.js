@@ -45,7 +45,7 @@ import {
   updateStrengthMeter, renderVaultGrid, updateDashboardStats,
   renderHealthView, renderRecentList, renderSidebarCategories,
   switchView, updateGeneratorOutput, updateBackupDate,
-  renderScoreBreakdown,
+  renderScoreBreakdown, renderTrashGrid, renderPasswordHistory,
 } from './ui.js';
 
 import { base64ToBuffer as b64buf, deriveKey } from './crypto.js';
@@ -174,19 +174,43 @@ function showApp(unlock = true) {
 
 // ── Refresh all views ────────────────────────────
 
+function autoPurgeTrash(entries) {
+  const thirtyDaysAgo = Date.now() - 30 * 86_400_000;
+  let purged = false;
+  const filtered = entries.filter(e => {
+    if (!e.deletedAt) return true;
+    const isOld = new Date(e.deletedAt).getTime() < thirtyDaysAgo;
+    if (isOld) purged = true;
+    return !isOld;
+  });
+  return { entries: filtered, purged };
+}
+
 function refreshAllViews() {
   const vault = getVaultData();
   if (!vault) return;
 
-  const entries = vault.entries || [];
+  let entries = vault.entries || [];
+
+  // Auto-purge items in trash older than 30 days
+  const purgeResult = autoPurgeTrash(entries);
+  if (purgeResult.purged) {
+    vault.entries = purgeResult.entries;
+    setVaultData(vault);
+    persistVault().catch(() => {});
+    entries = vault.entries;
+  }
+
+  const activeEntries  = entries.filter(e => !e.deletedAt);
+  const deletedEntries = entries.filter(e => !!e.deletedAt);
 
   // Dashboard
-  updateDashboardStats(entries);
-  renderRecentList(entries, (entry) => openEditModal(entry));
-  renderScoreBreakdown(entries);
+  updateDashboardStats(activeEntries);
+  renderRecentList(activeEntries, (entry) => openEditModal(entry));
+  renderScoreBreakdown(activeEntries);
 
   // Sidebar categories
-  renderSidebarCategories(entries, (cat) => {
+  renderSidebarCategories(activeEntries, (cat) => {
     state.filterCategory = cat;
     refreshVaultView();
   });
@@ -198,19 +222,27 @@ function refreshAllViews() {
   refreshFavoritesView();
 
   // Health
-  renderHealthView(entries, (entry) => openEditModal(entry));
+  renderHealthView(activeEntries, (entry) => openEditModal(entry));
+
+  // Trash
+  refreshTrashView();
 
   // Backup date
   loadMeta().then(meta => updateBackupDate(meta?.lastBackup));
 
   // Vault subtitle
   const subtitleEl = document.getElementById('vault-view-subtitle');
-  if (subtitleEl) subtitleEl.textContent = `${entries.length} password${entries.length !== 1 ? 's' : ''} stored`;
+  if (subtitleEl) subtitleEl.textContent = `${activeEntries.length} password${activeEntries.length !== 1 ? 's' : ''} stored`;
+
+  // Trash badge
+  const trashCountEl = document.getElementById('sidebar-trash-count');
+  if (trashCountEl) trashCountEl.textContent = deletedEntries.length;
 }
 
 function refreshVaultView() {
   const vault   = getVaultData();
-  const entries = vault?.entries || [];
+  const allEntries = vault?.entries || [];
+  const entries = allEntries.filter(e => !e.deletedAt);
   const handlers = getCardHandlers();
 
   const filtered = filterEntries(entries, state.searchQuery, { category: state.filterCategory });
@@ -232,7 +264,8 @@ function refreshVaultView() {
 
 function refreshFavoritesView() {
   const vault    = getVaultData();
-  const entries  = vault?.entries || [];
+  const allEntries = vault?.entries || [];
+  const entries  = allEntries.filter(e => !e.deletedAt);
   const favs     = filterFavorites(entries);
   const handlers = getCardHandlers();
 
@@ -242,6 +275,49 @@ function refreshFavoritesView() {
   if (grid) renderVaultGrid(grid, favs, state.vaultLayout === 'list', handlers);
 
   empty?.classList.toggle('hidden', favs.length > 0);
+}
+
+function refreshTrashView() {
+  const vault = getVaultData();
+  const entries = vault?.entries || [];
+  const deletedEntries = entries.filter(e => !!e.deletedAt);
+
+  const grid  = document.getElementById('trash-grid');
+  const empty = document.getElementById('trash-empty');
+
+  if (grid) {
+    renderTrashGrid(grid, deletedEntries, {
+      onRestore: async (entry) => {
+        updateEntry(entry.id, { deletedAt: null });
+        await persistVault();
+        showToast('Password restored to vault!', 'success');
+        refreshAllViews();
+      },
+      onDeletePerm: async (entry) => {
+        const ok = await confirmDialog(
+          'Delete Permanently',
+          `Permanently delete "${entry.website}"? This cannot be recovered.`,
+          'danger'
+        );
+        if (!ok) return;
+
+        const v = getVaultData();
+        v.entries = v.entries.filter(e => e.id !== entry.id);
+        setVaultData(v);
+        await persistVault();
+        showToast('Password permanently deleted.', 'info');
+        refreshAllViews();
+      }
+    });
+  }
+
+  const isEmpty = deletedEntries.length === 0;
+  empty?.classList.toggle('hidden', !isEmpty);
+  grid?.classList.toggle('hidden', isEmpty);
+
+  // Subtitle
+  const subtitleEl = document.getElementById('trash-view-subtitle');
+  if (subtitleEl) subtitleEl.textContent = `${deletedEntries.length} deleted item${deletedEntries.length !== 1 ? 's' : ''} (kept for 30 days)`;
 }
 
 // ── Card event handlers ──────────────────────────
@@ -509,6 +585,26 @@ function bindNavEvents() {
   });
 
   document.getElementById('import-file-input')?.addEventListener('change', handleImport);
+
+  // Empty Trash
+  document.getElementById('btn-empty-trash')?.addEventListener('click', async () => {
+    const vault = getVaultData();
+    const trashCount = (vault?.entries || []).filter(e => e.deletedAt).length;
+    if (trashCount === 0) return showToast('Trash is already empty.', 'info');
+
+    const ok = await confirmDialog(
+      'Empty Trash',
+      `Permanently delete all ${trashCount} item(s) in Trash? This cannot be undone.`,
+      'danger'
+    );
+    if (!ok) return;
+
+    vault.entries = vault.entries.filter(e => !e.deletedAt);
+    setVaultData(vault);
+    await persistVault();
+    showToast('Trash Bin emptied.', 'info');
+    refreshAllViews();
+  });
 }
 
 // ── Mobile Sidebar ───────────────────────────────
@@ -597,6 +693,7 @@ function openAddModal() {
   document.getElementById('modal-password-submit').textContent = 'Save Password';
   document.getElementById('password-form-error').classList.add('hidden');
   document.getElementById('password-form-duplicate').classList.add('hidden');
+  document.getElementById('password-history-section')?.classList.add('hidden');
 
   // Apply generator defaults
   const genDefaults = generatePassword({
@@ -634,6 +731,28 @@ function openEditModal(entry) {
   if (catSelect) catSelect.value = entry.category || 'Personal';
 
   updateStrengthMeter('entry-strength-fill', 'entry-strength-label', entry.password || '');
+
+  // Render password history if available
+  const historySec = document.getElementById('password-history-section');
+  const historyList = document.getElementById('password-history-list');
+  if (historySec && historyList) {
+    if (entry.history && entry.history.length > 0) {
+      historySec.classList.remove('hidden');
+      renderPasswordHistory(historyList, entry.history, (action, pw) => {
+        if (action === 'copy') {
+          copyToClipboard(pw, state.clipboardSecs);
+          showToast(`Old password copied! Clears in ${state.clipboardSecs}s.`, 'success');
+        } else if (action === 'restore') {
+          setValue('entry-password', pw);
+          setValue('entry-confirm-password', pw);
+          updateStrengthMeter('entry-strength-fill', 'entry-strength-label', pw);
+          showToast('Restored previous password into form.', 'info');
+        }
+      });
+    } else {
+      historySec.classList.add('hidden');
+    }
+  }
 
   show('modal-password');
   setTimeout(() => document.getElementById('entry-website')?.focus(), 100);
@@ -677,6 +796,15 @@ async function handleSaveEntry(e) {
     // Update existing entry
     const idx = entries.findIndex(e => e.id === state.editingEntryId);
     if (idx !== -1) {
+      const existing = entries[idx];
+      let history = existing.history || [];
+      if (existing.password && existing.password !== data.password) {
+        history = [
+          { password: existing.password, changedAt: existing.updatedAt || existing.createdAt || now },
+          ...history
+        ].slice(0, 5);
+      }
+
       entries[idx] = {
         ...entries[idx],
         website:   data.website,
@@ -688,6 +816,7 @@ async function handleSaveEntry(e) {
         tags:      data.tags,
         notes:     data.notes,
         updatedAt: now,
+        history,
         strength:  { score },
       };
     }
@@ -708,6 +837,8 @@ async function handleSaveEntry(e) {
       createdAt: now,
       updatedAt: now,
       lastUsed:  null,
+      history:   [],
+      deletedAt: null,
       strength:  { score },
     });
     showToast('Password saved!', 'success');
@@ -731,18 +862,9 @@ function updateEntry(id, patch) {
 }
 
 async function deleteEntry(entry) {
-  const ok = await confirmDialog(
-    'Delete Password',
-    `Permanently delete the password for "${entry.website}"? This cannot be undone.`,
-    'danger'
-  );
-  if (!ok) return;
-
-  const vault = getVaultData();
-  vault.entries = vault.entries.filter(e => e.id !== entry.id);
-  setVaultData(vault);
+  updateEntry(entry.id, { deletedAt: new Date().toISOString() });
   await persistVault();
-  showToast('Password deleted.', 'info');
+  showToast('Moved to Trash Bin (stored for 30 days).', 'info');
   refreshAllViews();
 }
 

@@ -182,6 +182,124 @@ export function renderVaultGrid(container, entries, listMode = false, handlers =
   container.appendChild(frag);
 }
 
+// ── Trash Grid Render ────────────────────────────
+
+export function renderTrashCard(entry, handlers = {}) {
+  const card = document.createElement('div');
+  card.className = 'password-card list-card';
+  card.setAttribute('role', 'listitem');
+  card.dataset.id = entry.id;
+
+  const faviconUrl = entry.url ? getFaviconUrl(entry.url) : '';
+  const initial    = getInitial(entry.website);
+
+  card.innerHTML = `
+    <div class="card-header">
+      <div class="card-logo">
+        ${faviconUrl
+          ? `<img src="${faviconUrl}" alt="${escape(entry.website)} logo" loading="lazy"
+              onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" />
+             <span style="display:none;width:100%;height:100%;align-items:center;justify-content:center;font-size:1.1rem;font-weight:700;color:var(--accent)">${initial}</span>`
+          : `<span style="display:flex;width:100%;height:100%;align-items:center;justify-content:center;font-size:1.1rem;font-weight:700;color:var(--accent)">${initial}</span>`
+        }
+      </div>
+      <div class="card-info">
+        <div class="card-website" title="${escape(entry.website)}">${escape(entry.website)}</div>
+        <div class="card-username" title="${escape(entry.username || entry.email || '')}">
+          ${escape(entry.username || entry.email || '—')}
+        </div>
+      </div>
+    </div>
+
+    <div class="card-actions" style="margin-left:auto">
+      <button class="btn btn-secondary" style="height:32px;font-size:var(--text-xs);padding:0 var(--space-3)" data-action="restore" aria-label="Restore password">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.51"/></svg>
+        <span>Restore</span>
+      </button>
+      <button class="btn btn-danger" style="height:32px;font-size:var(--text-xs);padding:0 var(--space-3)" data-action="delete-perm" aria-label="Delete permanently">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+        <span>Delete</span>
+      </button>
+    </div>
+
+    <div class="card-meta">
+      <span class="card-date">Deleted ${timeAgo(entry.deletedAt)}</span>
+    </div>
+  `;
+
+  card.querySelectorAll('[data-action]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const action = btn.dataset.action;
+      if (action === 'restore') handlers.onRestore?.(entry);
+      else if (action === 'delete-perm') handlers.onDeletePerm?.(entry);
+    });
+  });
+
+  return card;
+}
+
+export function renderTrashGrid(container, entries, handlers = {}) {
+  container.innerHTML = '';
+  if (entries.length === 0) return;
+
+  const frag = document.createDocumentFragment();
+  entries.forEach((entry, i) => {
+    const card = renderTrashCard(entry, handlers);
+    card.style.animationDelay = `${i * 30}ms`;
+    frag.appendChild(card);
+  });
+  container.appendChild(frag);
+}
+
+// ── Password History Render ─────────────────────
+
+export function renderPasswordHistory(container, history = [], onAction) {
+  container.innerHTML = '';
+  if (!history || history.length === 0) {
+    container.innerHTML = `<p style="font-size:var(--text-xs);color:var(--text-muted);padding:var(--space-2) 0">No password history yet.</p>`;
+    return;
+  }
+
+  history.forEach((item) => {
+    const el = document.createElement('div');
+    el.className = 'history-item';
+    el.innerHTML = `
+      <div class="history-info">
+        <div class="history-password-row">
+          <span class="history-password">••••••••••••</span>
+          <button type="button" class="btn-icon" data-action="toggle-history-pw" style="width:24px;height:24px" title="Show password">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <span class="history-date">Changed ${timeAgo(item.changedAt)}</span>
+      </div>
+      <div class="history-actions">
+        <button type="button" class="btn btn-ghost" style="height:28px;font-size:var(--text-xs);padding:0 var(--space-2)" data-action="copy-history-pw">Copy</button>
+        <button type="button" class="btn btn-secondary" style="height:28px;font-size:var(--text-xs);padding:0 var(--space-2)" data-action="restore-history-pw">Restore</button>
+      </div>
+    `;
+
+    const pwTextEl = el.querySelector('.history-password');
+    let revealed = false;
+
+    el.querySelector('[data-action="toggle-history-pw"]')?.addEventListener('click', () => {
+      revealed = !revealed;
+      pwTextEl.textContent = revealed ? item.password : '••••••••••••';
+    });
+
+    el.querySelector('[data-action="copy-history-pw"]')?.addEventListener('click', () => {
+      onAction?.('copy', item.password);
+    });
+
+    el.querySelector('[data-action="restore-history-pw"]')?.addEventListener('click', () => {
+      onAction?.('restore', item.password);
+    });
+
+    container.appendChild(el);
+  });
+}
+
 // ── Dashboard Stats ──────────────────────────────
 
 /**
