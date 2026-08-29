@@ -16,6 +16,8 @@ import {
   isUnlocked, startAutoLock,
   setAutoLockCallback, resetActivityTimer,
   resetVault, changeMasterPassword,
+  setupPin, unlockVaultWithPin, disablePin,
+  setupBiometric, unlockVaultWithBiometric, disableBiometric,
 } from './auth.js';
 
 import {
@@ -94,6 +96,7 @@ async function init() {
   bindGeneratorEvents();
   bindSettingsEvents();
   bindChangePasswordEvents();
+  bindPinAndBioEvents();
   bindKeyboardShortcuts();
   bindActivityTracking();
 
@@ -143,8 +146,60 @@ async function showLoginScreen() {
     hintEl.classList.remove('hidden');
   }
 
+  // Configure Quick Unlock modes
+  const hasPin = !!meta?.pinMeta?.enabled;
+  const hasBio = !!meta?.bioMeta?.enabled;
+
+  const loginModes = document.getElementById('login-modes');
+  const tabPin = document.getElementById('login-tab-pin');
+  const tabBio = document.getElementById('login-tab-bio');
+
+  if (hasPin || hasBio) {
+    loginModes?.classList.remove('hidden');
+    tabPin?.classList.toggle('hidden', !hasPin);
+    tabBio?.classList.toggle('hidden', !hasBio);
+
+    if (hasPin) switchLoginMode('pin');
+    else if (hasBio) switchLoginMode('bio');
+    else switchLoginMode('pw');
+  } else {
+    loginModes?.classList.add('hidden');
+    switchLoginMode('pw');
+  }
+
   show('auth-login-screen');
-  document.getElementById('login-password')?.focus();
+}
+
+function switchLoginMode(mode) {
+  const groupPw = document.getElementById('login-pw-group');
+  const groupPin = document.getElementById('login-pin-group');
+  const groupBio = document.getElementById('login-bio-group');
+
+  const tabPw = document.getElementById('login-tab-pw');
+  const tabPin = document.getElementById('login-tab-pin');
+  const tabBio = document.getElementById('login-tab-bio');
+
+  const submitBtn = document.getElementById('login-submit');
+
+  tabPw?.classList.toggle('active', mode === 'pw');
+  tabPin?.classList.toggle('active', mode === 'pin');
+  tabBio?.classList.toggle('active', mode === 'bio');
+
+  groupPw?.classList.toggle('hidden', mode !== 'pw');
+  groupPin?.classList.toggle('hidden', mode !== 'pin');
+  groupBio?.classList.toggle('hidden', mode !== 'bio');
+
+  if (mode === 'bio') {
+    submitBtn?.classList.add('hidden');
+  } else {
+    submitBtn?.classList.remove('hidden');
+  }
+
+  if (mode === 'pin') {
+    setTimeout(() => document.getElementById('login-pin-input')?.focus(), 100);
+  } else if (mode === 'pw') {
+    setTimeout(() => document.getElementById('login-password')?.focus(), 100);
+  }
 }
 
 function showApp(unlock = true) {
@@ -386,11 +441,43 @@ function bindAuthEvents() {
     });
   }
 
+  // ── Login tabs
+  document.getElementById('login-tab-pw')?.addEventListener('click', () => switchLoginMode('pw'));
+  document.getElementById('login-tab-pin')?.addEventListener('click', () => switchLoginMode('pin'));
+  document.getElementById('login-tab-bio')?.addEventListener('click', () => switchLoginMode('bio'));
+
+  // PIN auto-submit on 4 digits
+  document.getElementById('login-pin-input')?.addEventListener('input', (e) => {
+    const pin = e.target.value.trim();
+    if (pin.length === 4) {
+      handlePinLogin(pin);
+    }
+  });
+
+  // Biometric trigger
+  document.getElementById('login-bio-trigger')?.addEventListener('click', () => {
+    handleBioLogin();
+  });
+
   // ── Login form
   const loginForm = document.getElementById('login-form');
   if (loginForm) {
     loginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
+      const isPinMode = !document.getElementById('login-pin-group')?.classList.contains('hidden');
+
+      if (isPinMode) {
+        const pin = document.getElementById('login-pin-input')?.value.trim();
+        if (!pin || pin.length !== 4) {
+          const errEl = document.getElementById('login-error');
+          errEl.textContent = 'Please enter a 4-digit PIN.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        await handlePinLogin(pin);
+        return;
+      }
+
       const pw    = document.getElementById('login-password').value;
       const errEl = document.getElementById('login-error');
 
@@ -455,6 +542,170 @@ function bindAuthEvents() {
 
     if (eyeNormal) eyeNormal.style.display = show ? 'none' : '';
     eyeOff.style.display = show ? '' : 'none';
+  });
+}
+
+async function handlePinLogin(pin) {
+  const errEl = document.getElementById('login-error');
+  errEl?.classList.add('hidden');
+  setLoading('login-submit', true, 'Unlocking…');
+
+  try {
+    const res = await unlockVaultWithPin(pin);
+    if (res.success) {
+      showToast('Unlocked with Quick PIN!', 'success');
+      showApp(true);
+    } else {
+      errEl.textContent = res.error || 'Incorrect 4-digit PIN.';
+      errEl.classList.remove('hidden');
+      document.getElementById('login-pin-input').value = '';
+    }
+  } catch (err) {
+    errEl.textContent = err.message || 'Unlock failed.';
+    errEl.classList.remove('hidden');
+  } finally {
+    setLoading('login-submit', false, 'Unlock Vault');
+  }
+}
+
+async function handleBioLogin() {
+  const errEl = document.getElementById('login-error');
+  errEl?.classList.add('hidden');
+
+  try {
+    const res = await unlockVaultWithBiometric();
+    if (res.success) {
+      showToast('Unlocked with Biometrics!', 'success');
+      showApp(true);
+    } else {
+      errEl.textContent = res.error || 'Biometric authentication failed.';
+      errEl.classList.remove('hidden');
+    }
+  } catch (err) {
+    errEl.textContent = err.message || 'Biometric authentication failed.';
+    errEl.classList.remove('hidden');
+  }
+}
+
+function bindPinAndBioEvents() {
+  const updateStatus = async () => {
+    const meta = await loadMeta();
+    const pinBtnText = document.getElementById('settings-pin-btn-text');
+    const pinDesc = document.getElementById('settings-pin-desc');
+    if (meta?.pinMeta?.enabled) {
+      if (pinBtnText) pinBtnText.textContent = 'Disable PIN';
+      if (pinDesc) pinDesc.textContent = 'Quick PIN is active. Click to disable.';
+    } else {
+      if (pinBtnText) pinBtnText.textContent = 'Set Up PIN';
+      if (pinDesc) pinDesc.textContent = 'Unlock vault using a 4-digit PIN';
+    }
+
+    const bioBtnText = document.getElementById('settings-bio-btn-text');
+    const bioDesc = document.getElementById('settings-bio-desc');
+    if (meta?.bioMeta?.enabled) {
+      if (bioBtnText) bioBtnText.textContent = 'Disable Biometrics';
+      if (bioDesc) bioDesc.textContent = 'Biometric unlock is active. Click to disable.';
+    } else {
+      if (bioBtnText) bioBtnText.textContent = 'Enable Biometrics';
+      if (bioDesc) bioDesc.textContent = 'Touch ID, Face ID, or Windows Hello';
+    }
+  };
+
+  document.getElementById('btn-settings-open')?.addEventListener('click', updateStatus);
+
+  document.getElementById('settings-btn-pin')?.addEventListener('click', async () => {
+    const meta = await loadMeta();
+    if (meta?.pinMeta?.enabled) {
+      const ok = await confirmDialog('Disable Quick PIN', 'Are you sure you want to disable 4-digit PIN unlock?', 'warning');
+      if (ok) {
+        await disablePin();
+        showToast('Quick PIN disabled.', 'info');
+        updateStatus();
+      }
+    } else {
+      hide('modal-settings');
+      document.getElementById('setup-pin-form')?.reset();
+      hide('setup-pin-error');
+      show('modal-setup-pin');
+      setTimeout(() => document.getElementById('setup-pin-master-pw')?.focus(), 100);
+    }
+  });
+
+  document.getElementById('modal-setup-pin-close')?.addEventListener('click', () => {
+    hide('modal-setup-pin');
+    show('modal-settings');
+  });
+
+  document.getElementById('setup-pin-cancel')?.addEventListener('click', () => {
+    hide('modal-setup-pin');
+    show('modal-settings');
+  });
+
+  document.getElementById('setup-pin-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const masterPw = document.getElementById('setup-pin-master-pw').value;
+    const pin = document.getElementById('setup-pin-code').value;
+    const confirm = document.getElementById('setup-pin-confirm').value;
+    const errEl = document.getElementById('setup-pin-error');
+
+    if (!masterPw) {
+      errEl.textContent = 'Please enter your master password.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+    if (!/^\d{4}$/.test(pin)) {
+      errEl.textContent = 'PIN must be exactly 4 digits.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+    if (pin !== confirm) {
+      errEl.textContent = 'PINs do not match.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+
+    errEl.classList.add('hidden');
+    setLoading('setup-pin-submit', true, 'Saving…');
+
+    try {
+      const res = await setupPin(masterPw, pin);
+      if (res.success) {
+        showToast('4-Digit Quick PIN enabled!', 'success');
+        hide('modal-setup-pin');
+        show('modal-settings');
+        updateStatus();
+      } else {
+        errEl.textContent = res.error || 'Failed to setup PIN.';
+        errEl.classList.remove('hidden');
+      }
+    } catch (err) {
+      errEl.textContent = err.message || 'Error occurred.';
+      errEl.classList.remove('hidden');
+    } finally {
+      setLoading('setup-pin-submit', false, 'Save PIN');
+    }
+  });
+
+  document.getElementById('settings-btn-bio')?.addEventListener('click', async () => {
+    const meta = await loadMeta();
+    if (meta?.bioMeta?.enabled) {
+      const ok = await confirmDialog('Disable Biometrics', 'Disable Touch ID / Windows Hello unlock?', 'warning');
+      if (ok) {
+        await disableBiometric();
+        showToast('Biometric unlock disabled.', 'info');
+        updateStatus();
+      }
+    } else {
+      const pw = window.prompt('Enter your master password to authorize Biometric setup:');
+      if (!pw) return;
+      const res = await setupBiometric(pw);
+      if (res.success) {
+        showToast('Biometric unlock enabled!', 'success');
+        updateStatus();
+      } else {
+        showToast(`Biometric setup failed: ${res.error}`, 'error');
+      }
+    }
   });
 }
 

@@ -121,10 +121,16 @@
         <span>LockVault</span>
       </div>
       <h1 class="auth-title">Welcome Back</h1>
-      <p class="auth-subtitle">Enter your master password to unlock your vault.</p>
+      <p class="auth-subtitle">Enter your master password or use Quick Unlock.</p>
+
+      <div id="login-modes" class="login-modes-group hidden" role="tablist" style="display:flex; gap:0.5rem; margin-bottom:1.5rem; justify-content:center;">
+        <button type="button" class="btn btn-ghost active" id="login-tab-pw" role="tab" style="font-size:var(--text-xs); padding:4px 12px">Master Password</button>
+        <button type="button" class="btn btn-ghost hidden" id="login-tab-pin" role="tab" style="font-size:var(--text-xs); padding:4px 12px">4-Digit PIN</button>
+        <button type="button" class="btn btn-ghost hidden" id="login-tab-bio" role="tab" style="font-size:var(--text-xs); padding:4px 12px">Biometrics</button>
+      </div>
 
       <form id="login-form" class="auth-form" novalidate aria-label="Vault login form">
-        <div class="form-group">
+        <div id="login-pw-group" class="form-group">
           <label for="login-password" class="form-label">Master Password</label>
           <div class="input-wrapper">
             <input type="password" id="login-password" class="form-input" placeholder="Enter your master password" autocomplete="current-password" required autofocus />
@@ -132,6 +138,20 @@
               <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
             </button>
           </div>
+        </div>
+
+        <div id="login-pin-group" class="form-group hidden">
+          <label for="login-pin-input" class="form-label" style="text-align:center">Enter 4-Digit Quick PIN</label>
+          <div class="pin-input-wrapper" style="display:flex; justify-content:center; gap:8px; margin: 12px 0;">
+            <input type="password" id="login-pin-input" class="form-input" placeholder="••••" maxlength="4" pattern="[0-9]{4}" inputmode="numeric" style="width:150px; text-align:center; font-size:1.5rem; letter-spacing:8px; font-family:var(--font-mono)" />
+          </div>
+        </div>
+
+        <div id="login-bio-group" class="form-group hidden" style="text-align:center; padding: 0.5rem 0;">
+          <button type="button" id="login-bio-trigger" class="btn btn-secondary btn-full" style="padding: 12px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;margin-right:8px"><path d="M12 11c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm6 2c0-3.31-2.69-6-6-6s-6 2.69-6 6c0 2.22 1.21 4.15 3 5.19l1-1.73C8.78 15.7 8 14.44 8 13c0-2.21 1.79-4 4-4s4 1.79 4 4c0 1.44-.78 2.7-2 3.46l1 1.73c1.79-1.04 3-2.97 3-5.19z"/></svg>
+            Unlock with Biometrics
+          </button>
         </div>
 
         <div id="login-hint" class="form-hint hidden" role="note">
@@ -721,6 +741,26 @@
               Change
             </button>
           </div>
+          <div class="settings-row">
+            <div class="settings-info">
+              <span class="settings-label">Quick PIN Unlock</span>
+              <span class="settings-desc" id="settings-pin-desc">Unlock vault using a 4-digit PIN</span>
+            </div>
+            <button class="btn btn-secondary" id="settings-btn-pin">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><circle cx="12" cy="16" r="1"/></svg>
+              <span id="settings-pin-btn-text">Set Up PIN</span>
+            </button>
+          </div>
+          <div class="settings-row">
+            <div class="settings-info">
+              <span class="settings-label">Biometric Unlock</span>
+              <span class="settings-desc" id="settings-bio-desc">Touch ID, Face ID, or Windows Hello</span>
+            </div>
+            <button class="btn btn-secondary" id="settings-btn-bio">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px" aria-hidden="true"><path d="M12 11c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm6 2c0-3.31-2.69-6-6-6s-6 2.69-6 6c0 2.22 1.21 4.15 3 5.19l1-1.73C8.78 15.7 8 14.44 8 13c0-2.21 1.79-4 4-4s4 1.79 4 4c0 1.44-.78 2.7-2 3.46l1 1.73c1.79-1.04 3-2.97 3-5.19z"/></svg>
+              <span id="settings-bio-btn-text">Enable Biometrics</span>
+            </button>
+          </div>
         </div>
 
         <div class="settings-section">
@@ -831,6 +871,58 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
             Update Password
           </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- MODAL — Setup Quick PIN                                     -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div id="modal-setup-pin" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="setup-pin-title">
+    <div class="modal-container modal-sm glass-card" role="document">
+      <div class="modal-header">
+        <h2 class="modal-title" id="setup-pin-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;display:inline;margin-right:8px;vertical-align:middle" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><circle cx="12" cy="16" r="1"/></svg>
+          Set Up 4-Digit Quick PIN
+        </h2>
+        <button class="btn-icon modal-close" aria-label="Close dialog" id="modal-setup-pin-close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <form id="setup-pin-form" class="modal-body" novalidate aria-label="Setup 4-digit PIN form">
+        <div class="change-pw-notice">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <p>Quick PIN allows fast unlock on this browser. Master Password will still be required for major security actions.</p>
+        </div>
+
+        <div class="form-group">
+          <label for="setup-pin-master-pw" class="form-label">Current Master Password <span class="label-required">*</span></label>
+          <div class="input-wrapper">
+            <input type="password" id="setup-pin-master-pw" class="form-input" placeholder="Enter master password to authorize" autocomplete="current-password" required />
+            <button type="button" class="btn-icon toggle-password" aria-label="Toggle password visibility" data-target="setup-pin-master-pw">
+              <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-cols">
+          <div class="form-group">
+            <label for="setup-pin-code" class="form-label">4-Digit PIN <span class="label-required">*</span></label>
+            <input type="password" id="setup-pin-code" class="form-input" placeholder="4 digits" maxlength="4" pattern="[0-9]{4}" inputmode="numeric" required />
+          </div>
+          <div class="form-group">
+            <label for="setup-pin-confirm" class="form-label">Confirm PIN <span class="label-required">*</span></label>
+            <input type="password" id="setup-pin-confirm" class="form-input" placeholder="Repeat 4 digits" maxlength="4" pattern="[0-9]{4}" inputmode="numeric" required />
+          </div>
+        </div>
+
+        <div id="setup-pin-error" class="form-error hidden" role="alert"></div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" id="setup-pin-cancel">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="setup-pin-submit">Save PIN</button>
         </div>
       </form>
     </div>

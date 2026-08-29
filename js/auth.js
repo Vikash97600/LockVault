@@ -267,6 +267,199 @@ export async function changeMasterPassword(currentPassword, newPassword, newHint
   }
 }
 
+// ── Quick PIN Unlock ──────────────────────────────
+
+/**
+ * Set up a 4-digit PIN to authorize fast unlocks on this browser.
+ * @param {string} currentMasterPassword
+ * @param {string} pin
+ * @returns {Promise<{ success: boolean, error?: string }>}
+ */
+export async function setupPin(currentMasterPassword, pin) {
+  try {
+    const meta = await loadMeta();
+    if (!meta) return { success: false, error: 'Vault metadata not found.' };
+
+    const salt = base64ToBuffer(meta.salt);
+    const inputHash = await hashPassword(currentMasterPassword, salt);
+    if (inputHash !== meta.hash) {
+      return { success: false, error: 'Incorrect master password.' };
+    }
+
+    const pinSalt = generateSalt();
+    const pinKey  = await deriveKey(pin, pinSalt);
+    const pinHash = await hashPassword(pin, pinSalt);
+
+    const { ciphertext, iv } = await encrypt(pinKey, currentMasterPassword);
+
+    meta.pinMeta = {
+      salt: bufferToBase64(pinSalt),
+      hash: pinHash,
+      encryptedPw: ciphertext,
+      iv,
+      enabled: true,
+    };
+
+    await saveMeta(meta);
+    return { success: true };
+  } catch (err) {
+    console.error('[Auth] Setup PIN failed:', err);
+    return { success: false, error: err.message || 'Failed to setup PIN.' };
+  }
+}
+
+/**
+ * Unlock vault using 4-digit PIN.
+ * @param {string} pin
+ * @returns {Promise<{ success: boolean, error?: string }>}
+ */
+export async function unlockVaultWithPin(pin) {
+  try {
+    const meta = await loadMeta();
+    if (!meta || !meta.pinMeta || !meta.pinMeta.enabled) {
+      return { success: false, error: 'Quick PIN is not configured.' };
+    }
+
+    const pinMeta = meta.pinMeta;
+    const pinSalt = base64ToBuffer(pinMeta.salt);
+
+    const inputPinHash = await hashPassword(pin, pinSalt);
+    if (inputPinHash !== pinMeta.hash) {
+      return { success: false, error: 'Incorrect 4-digit PIN.' };
+    }
+
+    const pinKey = await deriveKey(pin, pinSalt);
+    const decryptedMasterPw = await decrypt(pinKey, pinMeta.encryptedPw, pinMeta.iv);
+
+    return await unlockVault(decryptedMasterPw);
+  } catch (err) {
+    console.error('[Auth] PIN Unlock failed:', err);
+    return { success: false, error: 'Incorrect PIN or decryption error.' };
+  }
+}
+
+export async function disablePin() {
+  const meta = await loadMeta();
+  if (!meta) return;
+  delete meta.pinMeta;
+  await saveMeta(meta);
+}
+
+// ── WebAuthn Biometric Unlock ─────────────────────
+
+/**
+ * Set up Biometric / WebAuthn unlock (Touch ID, Face ID, Windows Hello).
+ * @param {string} currentMasterPassword
+ * @returns {Promise<{ success: boolean, error?: string }>}
+ */
+export async function setupBiometric(currentMasterPassword) {
+  if (!window.PublicKeyCredential) {
+    return { success: false, error: 'Biometric / WebAuthn is not supported by your browser.' };
+  }
+
+  try {
+    const meta = await loadMeta();
+    if (!meta) return { success: false, error: 'Vault metadata not found.' };
+
+    const salt = base64ToBuffer(meta.salt);
+    const inputHash = await hashPassword(currentMasterPassword, salt);
+    if (inputHash !== meta.hash) {
+      return { success: false, error: 'Incorrect master password.' };
+    }
+
+    const challenge = window.crypto.getRandomValues(new Uint8Array(32));
+    const userId = window.crypto.getRandomValues(new Uint8Array(16));
+
+    const credential = await navigator.credentials.create({
+      publicKey: {
+        challenge,
+        rp: { name: 'LockVault Password Manager' },
+        user: {
+          id: userId,
+          name: 'lockvault-user',
+          displayName: 'LockVault User',
+        },
+        pubKeyCredParams: [
+          { type: 'public-key', alg: -7 },  // ES256
+          { type: 'public-key', alg: -257 } // RS256
+        ],
+        authenticatorSelection: {
+          userVerification: 'preferred',
+          authenticatorAttachment: 'platform'
+        },
+        timeout: 60000,
+      }
+    });
+
+    if (!credential) return { success: false, error: 'Biometric setup cancelled.' };
+
+    const bioSalt = generateSalt();
+    const bioKey = await deriveKey(bufferToBase64(new Uint8Array(credential.rawId)), bioSalt);
+    const { ciphertext, iv } = await encrypt(bioKey, currentMasterPassword);
+
+    meta.bioMeta = {
+      rawId: bufferToBase64(new Uint8Array(credential.rawId)),
+      salt: bufferToBase64(bioSalt),
+      encryptedPw: ciphertext,
+      iv,
+      enabled: true,
+    };
+
+    await saveMeta(meta);
+    return { success: true };
+  } catch (err) {
+    console.error('[Auth] Biometric setup failed:', err);
+    return { success: false, error: err.message || 'Biometric registration failed.' };
+  }
+}
+
+/**
+ * Unlock vault using Biometrics (Touch ID / Windows Hello).
+ * @returns {Promise<{ success: boolean, error?: string }>}
+ */
+export async function unlockVaultWithBiometric() {
+  try {
+    const meta = await loadMeta();
+    if (!meta || !meta.bioMeta || !meta.bioMeta.enabled) {
+      return { success: false, error: 'Biometric unlock is not configured.' };
+    }
+
+    const bioMeta = meta.bioMeta;
+    const rawId = base64ToBuffer(bioMeta.rawId);
+    const challenge = window.crypto.getRandomValues(new Uint8Array(32));
+
+    const assertion = await navigator.credentials.get({
+      publicKey: {
+        challenge,
+        allowCredentials: [{
+          type: 'public-key',
+          id: rawId,
+        }],
+        userVerification: 'required',
+        timeout: 60000,
+      }
+    });
+
+    if (!assertion) return { success: false, error: 'Biometric prompt cancelled.' };
+
+    const bioSalt = base64ToBuffer(bioMeta.salt);
+    const bioKey = await deriveKey(bufferToBase64(new Uint8Array(assertion.rawId)), bioSalt);
+    const decryptedMasterPw = await decrypt(bioKey, bioMeta.encryptedPw, bioMeta.iv);
+
+    return await unlockVault(decryptedMasterPw);
+  } catch (err) {
+    console.error('[Auth] Biometric unlock failed:', err);
+    return { success: false, error: 'Biometric authentication failed or cancelled.' };
+  }
+}
+
+export async function disableBiometric() {
+  const meta = await loadMeta();
+  if (!meta) return;
+  delete meta.bioMeta;
+  await saveMeta(meta);
+}
+
 // ── Reset / Delete Vault ─────────────────────────
 
 /** Permanently delete all vault data */
