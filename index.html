@@ -292,6 +292,15 @@
             </div>
           </div>
 
+          <!-- Dashboard Expiry Alert Banner -->
+          <div id="dashboard-expiry-banner" class="form-warning hidden" style="margin-bottom: var(--space-6); display:flex; align-items:center; justify-content:space-between; padding: var(--space-4) var(--space-5); border-radius: var(--radius-xl); background: var(--bg-elevated); border: 1px solid var(--color-warning);">
+            <div style="display:flex; align-items:center; gap: var(--space-3)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;flex-shrink:0;color:var(--color-warning)"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <span id="dashboard-expiry-banner-text" style="font-size:var(--text-sm);font-weight:var(--font-medium)">Attention: Passwords in your vault have expired or are expiring soon.</span>
+            </div>
+            <button id="btn-review-expired" class="btn btn-secondary" style="height:32px;font-size:var(--text-xs);padding:0 var(--space-3);flex-shrink:0">Review Passwords</button>
+          </div>
+
           <!-- Stat Cards -->
           <div class="stats-grid" aria-label="Vault statistics">
             <div class="stat-card glass-card" data-navigate="vault" role="button" tabindex="0" aria-label="Total passwords">
@@ -301,6 +310,10 @@
             <div class="stat-card glass-card" data-navigate="health" role="button" tabindex="0" aria-label="Weak passwords">
               <div class="stat-icon stat-icon-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
               <div class="stat-info"><span class="stat-number" id="stat-weak">0</span><span class="stat-label">Weak Passwords</span></div>
+            </div>
+            <div class="stat-card glass-card" data-navigate="health" role="button" tabindex="0" aria-label="Expired passwords">
+              <div class="stat-icon stat-icon-amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+              <div class="stat-info"><span class="stat-number" id="stat-expired">0</span><span class="stat-label">Expired / Aging</span></div>
             </div>
             <div class="stat-card glass-card" data-navigate="vault" role="button" tabindex="0" aria-label="Strong passwords">
               <div class="stat-icon stat-icon-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg></div>
@@ -443,6 +456,13 @@
                   Duplicate Passwords <span class="health-count" id="health-dup-count">0</span>
                 </h3>
                 <div id="health-dup-list" class="health-entries-list"></div>
+              </div>
+              <div class="health-section" id="health-expired">
+                <h3 class="health-section-title danger">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                  Expired & Expiring Passwords <span class="health-count" id="health-expired-count">0</span>
+                </h3>
+                <div id="health-expired-list" class="health-entries-list"></div>
               </div>
               <div class="health-section" id="health-old">
                 <h3 class="health-section-title info">
@@ -652,6 +672,25 @@
         <div class="form-group">
           <label for="entry-notes" class="form-label">Notes</label>
           <textarea id="entry-notes" class="form-textarea" placeholder="Any additional notes…" rows="3"></textarea>
+        </div>
+
+        <div class="form-cols" style="margin-top:0.75rem">
+          <div class="form-group">
+            <label for="entry-expiry-preset" class="form-label">Password Expiry Reminder</label>
+            <select id="entry-expiry-preset" class="form-select">
+              <option value="none">No expiry set</option>
+              <option value="30">30 Days</option>
+              <option value="60">60 Days</option>
+              <option value="90">90 Days (Recommended)</option>
+              <option value="180">180 Days (6 Months)</option>
+              <option value="365">365 Days (1 Year)</option>
+              <option value="custom">Custom Date…</option>
+            </select>
+          </div>
+          <div class="form-group hidden" id="entry-custom-expiry-group">
+            <label for="entry-custom-expiry-date" class="form-label">Custom Expiry Date</label>
+            <input type="date" id="entry-custom-expiry-date" class="form-input" />
+          </div>
         </div>
 
         <div id="password-history-section" class="form-group hidden" style="margin-top: 1.25rem; border-top: 1px solid var(--glass-border); padding-top: 1rem;">

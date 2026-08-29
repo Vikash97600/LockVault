@@ -856,6 +856,19 @@ function bindNavEvents() {
     showToast('Trash Bin emptied.', 'info');
     refreshAllViews();
   });
+
+  // Expiry preset dropdown change
+  document.getElementById('entry-expiry-preset')?.addEventListener('change', (e) => {
+    const isCustom = e.target.value === 'custom';
+    document.getElementById('entry-custom-expiry-group')?.classList.toggle('hidden', !isCustom);
+  });
+
+  // Review expired passwords button (dashboard banner)
+  document.getElementById('btn-review-expired')?.addEventListener('click', () => {
+    state.currentView = 'health';
+    switchView('health');
+    renderHealthView(getVaultData()?.entries || [], openEditModal);
+  });
 }
 
 // ── Mobile Sidebar ───────────────────────────────
@@ -955,6 +968,11 @@ function openAddModal() {
   // Don't auto-fill, just reset strength meter
   updateStrengthMeter('entry-strength-fill', 'entry-strength-label', '');
 
+  // Reset expiry fields
+  setValue('entry-expiry-preset', 'none');
+  document.getElementById('entry-custom-expiry-group')?.classList.add('hidden');
+  setValue('entry-custom-expiry-date', '');
+
   show('modal-password');
   setTimeout(() => document.getElementById('entry-website')?.focus(), 100);
 }
@@ -980,6 +998,22 @@ function openEditModal(entry) {
 
   const catSelect = document.getElementById('entry-category');
   if (catSelect) catSelect.value = entry.category || 'Personal';
+
+  // Populate expiry fields
+  if (entry.expiresAt) {
+    setValue('entry-expiry-preset', 'custom');
+    document.getElementById('entry-custom-expiry-group')?.classList.remove('hidden');
+    try {
+      const dateStr = new Date(entry.expiresAt).toISOString().split('T')[0];
+      setValue('entry-custom-expiry-date', dateStr);
+    } catch {
+      setValue('entry-custom-expiry-date', '');
+    }
+  } else {
+    setValue('entry-expiry-preset', 'none');
+    document.getElementById('entry-custom-expiry-group')?.classList.add('hidden');
+    setValue('entry-custom-expiry-date', '');
+  }
 
   updateStrengthMeter('entry-strength-fill', 'entry-strength-label', entry.password || '');
 
@@ -1043,6 +1077,19 @@ async function handleSaveEntry(e) {
   const now     = new Date().toISOString();
   const { score } = measureStrength(data.password);
 
+  // Calculate expiresAt
+  const expiryPreset = document.getElementById('entry-expiry-preset')?.value || 'none';
+  let expiresAt = null;
+  if (expiryPreset === 'custom') {
+    const customDate = document.getElementById('entry-custom-expiry-date')?.value;
+    if (customDate) expiresAt = new Date(customDate).toISOString();
+  } else if (expiryPreset !== 'none') {
+    const days = parseInt(expiryPreset, 10);
+    if (!isNaN(days)) {
+      expiresAt = new Date(Date.now() + days * 86_400_000).toISOString();
+    }
+  }
+
   if (state.editingEntryId) {
     // Update existing entry
     const idx = entries.findIndex(e => e.id === state.editingEntryId);
@@ -1067,6 +1114,7 @@ async function handleSaveEntry(e) {
         tags:      data.tags,
         notes:     data.notes,
         updatedAt: now,
+        expiresAt,
         history,
         strength:  { score },
       };
@@ -1087,6 +1135,7 @@ async function handleSaveEntry(e) {
       favorite:  false,
       createdAt: now,
       updatedAt: now,
+      expiresAt: expiresAt,
       lastUsed:  null,
       history:   [],
       deletedAt: null,

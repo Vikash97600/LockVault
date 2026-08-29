@@ -9,6 +9,7 @@
 
 import { measureStrength, strengthClass, calculateEntropy } from './generator.js';
 import { formatDate, timeAgo, getFaviconUrl, getInitial, getCategoryColor } from './utils.js';
+import { getExpiryStatus, filterExpired } from './search.js';
 
 // ── Strength Meter Update ────────────────────────
 
@@ -67,7 +68,15 @@ export function renderPasswordCard(entry, listMode = false, handlers = {}) {
         <div class="card-username" title="${escape(entry.username || entry.email || '')}">
           ${escape(entry.username || entry.email || '—')}
         </div>
-        ${!listMode ? `<span class="card-category" style="color:${catColor};background:${catColor}22">${entry.category || 'Other'}</span>` : ''}
+        <div style="display:flex;align-items:center;gap:4px;margin-top:2px">
+          ${!listMode ? `<span class="card-category" style="color:${catColor};background:${catColor}22">${entry.category || 'Other'}</span>` : ''}
+          ${(() => {
+            const status = getExpiryStatus(entry);
+            if (status.isExpired) return `<span class="badge" style="background:var(--color-danger-bg);color:var(--color-danger);font-size:10px;padding:1px 5px;border-radius:4px;font-weight:600">Expired</span>`;
+            if (status.isExpiringSoon) return `<span class="badge" style="background:var(--color-warning-bg);color:var(--color-warning);font-size:10px;padding:1px 5px;border-radius:4px;font-weight:600">${status.daysRemaining}d left</span>`;
+            return '';
+          })()}
+        </div>
       </div>
       <button class="card-action-btn${entry.favorite ? ' favorite-active' : ''}"
         data-action="favorite" aria-label="${entry.favorite ? 'Remove from favorites' : 'Add to favorites'}" title="Favorite">
@@ -311,6 +320,8 @@ export function updateDashboardStats(entries) {
   const weak      = entries.filter(e => (e.strength?.score ?? measureStrength(e.password || '').score) <= 1).length;
   const strong    = entries.filter(e => (e.strength?.score ?? measureStrength(e.password || '').score) >= 3).length;
   const favorites = entries.filter(e => e.favorite).length;
+  const expiredEntries = filterExpired(entries);
+  const expired   = expiredEntries.length;
 
   // Detect duplicates (same password across multiple entries)
   const pwCounts = {};
@@ -322,6 +333,19 @@ export function updateDashboardStats(entries) {
   setText('stat-strong',    strong);
   setText('stat-favorites', favorites);
   setText('stat-duplicate', duplicates);
+  setText('stat-expired',   expired);
+
+  // Expiry Alert Banner
+  const bannerEl = document.getElementById('dashboard-expiry-banner');
+  const bannerTextEl = document.getElementById('dashboard-expiry-banner-text');
+  if (bannerEl && bannerTextEl) {
+    if (expired > 0) {
+      bannerEl.classList.remove('hidden');
+      bannerTextEl.textContent = `Attention: ${expired} password${expired !== 1 ? 's have' : ' has'} expired or are expiring soon.`;
+    } else {
+      bannerEl.classList.add('hidden');
+    }
+  }
 
   // Sidebar count
   setText('sidebar-count', total);
@@ -416,6 +440,7 @@ export function renderHealthView(entries, onEdit) {
 
   const weak       = entries.filter(e => (measureStrength(e.password || '').score) <= 1);
   const oldEntries = entries.filter(e => new Date(e.updatedAt || e.createdAt) < sixMonthsAgo);
+  const expired    = filterExpired(entries);
 
   // Find duplicates
   const pwMap = {};
@@ -426,19 +451,22 @@ export function renderHealthView(entries, onEdit) {
   });
   const dups = Object.values(pwMap).filter(arr => arr.length > 1).flat();
 
-  setText('health-weak-count', weak.length);
-  setText('health-dup-count',  dups.length);
-  setText('health-old-count',  oldEntries.length);
+  setText('health-weak-count',    weak.length);
+  setText('health-dup-count',     dups.length);
+  setText('health-expired-count', expired.length);
+  setText('health-old-count',     oldEntries.length);
 
-  renderHealthList('health-weak-list',     weak,       'Strengthen', onEdit);
-  renderHealthList('health-dup-list',      dups,       'Change',     onEdit);
-  renderHealthList('health-old-list',      oldEntries, 'Update',     onEdit);
+  renderHealthList('health-weak-list',    weak,       'Strengthen', onEdit);
+  renderHealthList('health-dup-list',     dups,       'Change',     onEdit);
+  renderHealthList('health-expired-list', expired,    'Renew',      onEdit);
+  renderHealthList('health-old-list',     oldEntries, 'Update',     onEdit);
 
   // Health issues summary
   const summaryEl = document.getElementById('health-issues-summary');
   if (summaryEl) {
     summaryEl.innerHTML = [
       { label: `${weak.length} weak`,       cls: 'danger'  },
+      { label: `${expired.length} expired`, cls: 'danger'  },
       { label: `${dups.length} duplicates`, cls: 'warning' },
       { label: `${oldEntries.length} old`,  cls: 'info'    },
     ].map(({ label, cls }) => `

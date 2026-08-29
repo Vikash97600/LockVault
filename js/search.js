@@ -82,3 +82,28 @@ export function sortEntries(entries, sortBy = 'newest') {
 export function filterFavorites(entries) {
   return entries.filter(e => e.favorite);
 }
+
+// ── Expiry filter & status ────────────────────────
+
+export function getExpiryStatus(entry) {
+  if (!entry.expiresAt) return { isExpired: false, isExpiringSoon: false, daysRemaining: null };
+  const now = Date.now();
+  const expiry = new Date(entry.expiresAt).getTime();
+  const diffMs = expiry - now;
+  const daysRemaining = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+
+  if (diffMs <= 0) {
+    return { isExpired: true, isExpiringSoon: false, daysRemaining: 0 };
+  } else if (daysRemaining <= 7) {
+    return { isExpired: false, isExpiringSoon: true, daysRemaining };
+  } else {
+    return { isExpired: false, isExpiringSoon: false, daysRemaining };
+  }
+}
+
+export function filterExpired(entries) {
+  return entries.filter(e => {
+    const status = getExpiryStatus(e);
+    return status.isExpired || status.isExpiringSoon;
+  });
+}
